@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paxton Mwenda — Carousel Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root {
+  --forest: #0a2218;
+  --deep-green: #0d2e1e;
+  --gold: #b8972a;
+  --gold-light: #d4af37;
+  --gold-pale: #e8d5a3;
+  --cream: #f5f0e8;
+  --charcoal: #111111;
+  --charcoal2: #1a1a1a;
+  --red: #c0392b;
+  --red-l: #e74c3c;
+  --green-g: #1a7a3c;
+  --green-gl: #27ae60;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--forest); font-family: 'Montserrat', sans-serif; color: var(--cream); height: 100vh; display: flex; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 300px; min-width: 300px;
+  background: linear-gradient(180deg, #0e0e0e 0%, var(--deep-green) 100%);
+  border-right: 1px solid rgba(184,151,42,0.18);
+  display: flex; flex-direction: column;
+  height: 100vh; overflow: hidden;
+}
+.logo-bar {
+  background: #0e0e0e;
+  border-bottom: 2px solid var(--gold);
+  padding: 16px 20px; flex-shrink: 0;
+}
+.logo-title { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 900; color: #fff; letter-spacing: 0.06em; }
+.logo-title span { color: var(--gold-light); }
+.logo-sub { font-size: 0.52rem; font-weight: 600; letter-spacing: 0.22em; color: rgba(212,175,55,0.55); text-transform: uppercase; margin-top: 2px; }
+
+.sidebar-body { flex: 1; overflow-y: auto; }
+.sidebar-body::-webkit-scrollbar { width: 3px; }
+.sidebar-body::-webkit-scrollbar-thumb { background: rgba(184,151,42,0.2); border-radius: 2px; }
+
+.ctrl-section { padding: 13px 18px; border-bottom: 1px solid rgba(184,151,42,0.1); }
+.ctrl-label {
+  font-size: 0.56rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold-light); margin-bottom: 9px; display: flex; align-items: center; gap: 6px;
+}
+.ctrl-label::before { content: ''; display: inline-block; width: 11px; height: 1px; background: var(--gold); }
+
+textarea, input[type="text"] {
+  width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(184,151,42,0.2);
+  border-radius: 4px; color: var(--cream); font-family: 'Montserrat', sans-serif;
+  font-size: 0.76rem; padding: 8px 10px; resize: vertical; outline: none; transition: border-color 0.2s;
+}
+textarea:focus, input[type="text"]:focus { border-color: var(--gold-light); background: rgba(255,255,255,0.06); }
+textarea::placeholder, input::placeholder { color: rgba(255,255,255,0.2); }
+
+select {
+  width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(184,151,42,0.2);
+  border-radius: 4px; color: var(--cream); font-family: 'Montserrat', sans-serif;
+  font-size: 0.75rem; padding: 7px 9px; outline: none; cursor: pointer;
+}
+select option { background: #1a1a1a; }
+
+input[type="range"] { width: 100%; accent-color: var(--gold-light); margin: 4px 0; }
+
+.btn {
+  width: 100%; padding: 9px; border-radius: 5px; font-family: 'Montserrat', sans-serif;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  cursor: pointer; border: none; transition: all 0.18s;
+}
+.btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: var(--charcoal); }
+.btn-gold:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1px solid rgba(184,151,42,0.3); color: var(--gold-pale); }
+.btn-outline:hover { background: rgba(184,151,42,0.08); border-color: var(--gold-light); }
+.btn-danger { background: transparent; border: 1px solid rgba(192,57,43,0.35); color: #e74c3c; }
+.btn-danger:hover { background: rgba(192,57,43,0.1); }
+
+.color-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.color-swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+.color-swatch.active, .color-swatch:hover { border-color: #fff; transform: scale(1.15); }
+
+.toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.toggle-label { font-size: 0.7rem; color: rgba(255,255,255,0.6); }
+.toggle { position: relative; width: 34px; height: 18px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: rgba(255,255,255,0.08); border-radius: 20px; cursor: pointer; transition: 0.3s; border: 1px solid rgba(184,151,42,0.22); }
+.toggle-slider::before { content: ''; position: absolute; width: 12px; height: 12px; left: 2px; top: 2px; background: rgba(255,255,255,0.3); border-radius: 50%; transition: 0.3s; }
+.toggle input:checked + .toggle-slider { background: var(--gold); border-color: var(--gold-light); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: var(--charcoal); }
+
+.val-display { font-size: 0.65rem; color: var(--gold-pale); text-align: right; margin-top: 1px; }
+
+/* ── SLIDE STRIP (left panel bottom) ── */
+.slide-strip-wrap { flex-shrink: 0; border-top: 1px solid rgba(184,151,42,0.15); background: rgba(0,0,0,0.3); padding: 10px 14px; }
+.strip-header { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(212,175,55,0.5); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+.slide-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; }
+.slide-strip::-webkit-scrollbar { height: 2px; }
+.slide-strip::-webkit-scrollbar-thumb { background: rgba(184,151,42,0.25); border-radius: 1px; }
+
+.strip-thumb {
+  width: 54px; min-width: 54px; height: 54px; border-radius: 3px; cursor: pointer;
+  border: 2px solid transparent; transition: all 0.2s; position: relative; overflow: hidden;
+  background: #1a1a1a; flex-shrink: 0;
+}
+.strip-thumb.active { border-color: var(--gold-light); }
+.strip-thumb:hover:not(.active) { border-color: rgba(184,151,42,0.4); }
+.strip-thumb .thumb-num {
+  position: absolute; bottom: 2px; right: 4px;
+  font-size: 0.5rem; font-weight: 700; color: rgba(255,255,255,0.5); font-family: 'Montserrat', sans-serif;
+}
+.strip-thumb .thumb-type {
+  position: absolute; top: 3px; left: 4px;
+  font-size: 0.42rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(212,175,55,0.7);
+}
+
+/* ── MAIN CANVAS AREA ── */
+.main-area {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  overflow-y: auto; padding: 24px 28px;
+  background: var(--forest);
+  background-image: radial-gradient(ellipse at 25% 15%, rgba(26,74,46,0.25) 0%, transparent 55%),
+                    radial-gradient(ellipse at 80% 90%, rgba(0,0,0,0.5) 0%, transparent 55%);
+}
+.main-area::-webkit-scrollbar { width: 3px; }
+.main-area::-webkit-scrollbar-thumb { background: rgba(184,151,42,0.18); border-radius: 2px; }
+
+.canvas-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; max-width: 520px; margin-bottom: 14px;
+}
+.canvas-title { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(212,175,55,0.5); }
+
+.size-tabs { display: flex; gap: 3px; background: rgba(0,0,0,0.35); border-radius: 6px; padding: 3px; }
+.size-tab { padding: 4px 9px; border-radius: 4px; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; color: rgba(255,255,255,0.35); transition: all 0.2s; border: none; background: none; }
+.size-tab.active { background: var(--gold); color: var(--charcoal); }
+
+#slideCanvas {
+  overflow: hidden; border: 1px solid rgba(184,151,42,0.25);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(184,151,42,0.07);
+  border-radius: 3px; transition: all 0.3s;
+}
+
+/* nav arrows */
+.slide-nav { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.nav-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(184,151,42,0.3);
+  background: rgba(0,0,0,0.3); color: var(--gold-pale); font-size: 1rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.nav-btn:hover { background: rgba(184,151,42,0.12); border-color: var(--gold-light); }
+.nav-btn:disabled { opacity: 0.25; cursor: default; }
+.slide-counter { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.15em; color: rgba(212,175,55,0.7); min-width: 50px; text-align: center; }
+
+/* download bar */
+.dl-bar { display: flex; gap: 8px; margin-top: 14px; width: 100%; max-width: 520px; }
+.dl-btn {
+  flex: 1; padding: 10px 14px; border-radius: 6px; font-family: 'Montserrat', sans-serif;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+  cursor: pointer; border: none; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.dl-primary { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: var(--charcoal); box-shadow: 0 3px 16px rgba(184,151,42,0.25); }
+.dl-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(184,151,42,0.35); }
+.dl-secondary { background: rgba(255,255,255,0.04); color: var(--cream); border: 1px solid rgba(184,151,42,0.25); }
+.dl-secondary:hover { background: rgba(255,255,255,0.08); }
+
+.quality-row { display: flex; gap: 5px; margin-top: 8px; width: 100%; max-width: 520px; }
+.q-btn { flex: 1; padding: 5px; border-radius: 4px; font-size: 0.57rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(184,151,42,0.2); background: rgba(255,255,255,0.025); color: rgba(255,255,255,0.38); transition: all 0.2s; }
+.q-btn.active { background: rgba(184,151,42,0.14); border-color: var(--gold-light); color: var(--gold-light); }
+
+.footer-note { margin-top: 24px; opacity: 0.32; font-size: 0.55rem; letter-spacing: 0.18em; text-transform: uppercase; text-align: center; color: var(--gold-pale); }
+
+/* type indicator on sidebar */
+.type-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 2px; font-size: 0.57rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px;
+}
+.type-cover    { background: rgba(184,151,42,0.15); color: var(--gold-light); border: 1px solid rgba(184,151,42,0.3); }
+.type-step     { background: rgba(45,120,200,0.12); color: #6aadea; border: 1px solid rgba(45,120,200,0.28); }
+.type-bad      { background: rgba(192,57,43,0.12); color: #e74c3c; border: 1px solid rgba(192,57,43,0.3); }
+.type-good     { background: rgba(26,122,60,0.12); color: #27ae60; border: 1px solid rgba(26,122,60,0.3); }
+.type-stat     { background: rgba(130,70,180,0.12); color: #c39bd3; border: 1px solid rgba(130,70,180,0.28); }
+.type-before   { background: rgba(180,100,20,0.12); color: #e59866; border: 1px solid rgba(180,100,20,0.28); }
+.type-cta      { background: rgba(184,151,42,0.1); color: var(--gold-pale); border: 1px solid rgba(184,151,42,0.25); }
+
+/* Reorder buttons */
+.reorder-row { display: flex; gap: 5px; margin-top: 7px; }
+.reorder-btn { flex: 1; padding: 5px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; cursor: pointer; border: 1px solid rgba(184,151,42,0.18); background: rgba(255,255,255,0.02); color: rgba(255,255,255,0.4); transition: all 0.18s; }
+.reorder-btn:hover { background: rgba(184,151,42,0.09); color: var(--gold-pale); }
+
+/* conditional fields */
+.field-group { margin-top: 8px; }
+.field-group + .field-group { margin-top: 7px; }
+.field-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.38); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-bar">
+    <div class="logo-title">PAXTON.<span>M</span></div>
+    <div class="logo-sub">Carousel Creator</div>
+  </div>
+
+  <div class="sidebar-body" id="sidebarBody">
+
+    <!-- Global settings -->
+    <div class="ctrl-section">
+      <div class="ctrl-label">Global Settings</div>
+      <div class="field-group">
+        <div class="field-label">Accent Tone</div>
+        <div class="color-row" style="margin-top:5px">
+          <div class="color-swatch active" style="background:linear-gradient(135deg,#b8972a,#d4af37)" onclick="setAccent('gold',this)" title="Gold"></div>
+          <div class="color-swatch" style="background:linear-gradient(135deg,#c9a96e,#f0d89a)" onclick="setAccent('champagne',this)" title="Champagne"></div>
+          <div class="color-swatch" style="background:linear-gradient(135deg,#fff,#ddd)" onclick="setAccent('white',this)" title="White"></div>
+          <div class="color-swatch" style="background:linear-gradient(135deg,#0a5930,#0d9a50)" onclick="setAccent('emerald',this)" title="Emerald"></div>
+          <div class="color-swatch" style="background:linear-gradient(135deg,#1a4a8a,#2980b9)" onclick="setAccent('navy',this)" title="Navy"></div>
+        </div>
+      </div>
+      <div class="field-group" style="margin-top:10px">
+        <div class="field-label">Background</div>
+        <select onchange="setGlobalBg(this.value)" id="globalBg" style="margin-top:4px">
+          <option value="dark">Dark</option>
+          <option value="green">Forest Green</option>
+          <option value="light">Cream / Light</option>
+        </select>
+      </div>
+      <div class="field-group" style="margin-top:8px">
+        <div class="toggle-row">
+          <span class="toggle-label">Brand Footer on all slides</span>
+          <label class="toggle"><input type="checkbox" id="globalFooter" checked onchange="renderCurrent()"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row" style="margin-bottom:0">
+          <span class="toggle-label">Slide counter badge</span>
+          <label class="toggle"><input type="checkbox" id="showCounter" checked onchange="renderCurrent()"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current slide editor -->
+    <div class="ctrl-section" id="slideEditor">
+      <div class="ctrl-label" id="editorLabel">Slide 1</div>
+
+      <!-- Slide type -->
+      <div class="field-group">
+        <div class="field-label">Slide Type</div>
+        <select id="slideType" onchange="onTypeChange()" style="margin-top:4px">
+          <option value="cover">Cover</option>
+          <option value="step">Framework Step</option>
+          <option value="bad">Teardown — Bad Ad</option>
+          <option value="good">Teardown — Good Ad</option>
+          <option value="stat">Data / Stat</option>
+          <option value="before">Before & After</option>
+          <option value="cta">Summary / CTA</option>
+        </select>
+      </div>
+
+      <!-- Common fields -->
+      <div class="field-group">
+        <div class="field-label">Headline</div>
+        <textarea id="fHeadline" rows="3" placeholder="Headline..." oninput="renderCurrent()"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Body Copy <span style="opacity:0.4">(optional)</span></div>
+        <textarea id="fBody" rows="3" placeholder="Supporting copy..." oninput="renderCurrent()"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Tag / Label <span style="opacity:0.4">(optional)</span></div>
+        <input type="text" id="fTag" placeholder="e.g. Step 3" oninput="renderCurrent()">
+      </div>
+
+      <!-- Stat-specific -->
+      <div id="statFields" style="display:none">
+        <div class="field-group">
+          <div class="field-label">Stat / Number</div>
+          <input type="text" id="fStat" placeholder="e.g. 3.2x" oninput="renderCurrent()" value="3.2x">
+        </div>
+        <div class="field-group">
+          <div class="field-label">Stat Label</div>
+          <input type="text" id="fStatLabel" placeholder="e.g. average ROAS lift" oninput="renderCurrent()" value="average ROAS lift">
+        </div>
+      </div>
+
+      <!-- Before/After specific -->
+      <div id="beforeFields" style="display:none">
+        <div class="field-group">
+          <div class="field-label">Before Text</div>
+          <textarea id="fBefore" rows="2" placeholder="The before state..." oninput="renderCurrent()"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label">After Text</div>
+          <textarea id="fAfter" rows="2" placeholder="The after state..." oninput="renderCurrent()"></textarea>
+        </div>
+      </div>
+
+      <!-- Headline size -->
+      <div class="field-group" style="margin-top:10px">
+        <div class="field-label">Headline Size</div>
+        <input type="range" id="fHSize" min="18" max="68" value="40" oninput="document.getElementById('hSizeVal').textContent=this.value+'px'; renderCurrent()">
+        <div class="val-display" id="hSizeVal">40px</div>
+      </div>
+
+      <!-- Reorder / delete -->
+      <div class="reorder-row" style="margin-top:10px">
+        <button class="reorder-btn" onclick="moveSlide(-1)">← Move Left</button>
+        <button class="reorder-btn" onclick="moveSlide(1)">Move Right →</button>
+      </div>
+      <div style="margin-top:6px">
+        <button class="btn btn-danger" onclick="deleteSlide()">Remove This Slide</button>
+      </div>
+    </div>
+
+    <!-- Add slide -->
+    <div class="ctrl-section">
+      <div class="ctrl-label">Add Slide</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+        <button class="btn btn-outline" onclick="addSlide('cover')" style="font-size:0.6rem">+ Cover</button>
+        <button class="btn btn-outline" onclick="addSlide('step')" style="font-size:0.6rem">+ Step</button>
+        <button class="btn btn-outline" onclick="addSlide('bad')" style="font-size:0.6rem;color:#e74c3c;border-color:rgba(192,57,43,0.35)">+ Bad Ad</button>
+        <button class="btn btn-outline" onclick="addSlide('good')" style="font-size:0.6rem;color:#27ae60;border-color:rgba(26,122,60,0.35)">+ Good Ad</button>
+        <button class="btn btn-outline" onclick="addSlide('stat')" style="font-size:0.6rem">+ Stat</button>
+        <button class="btn btn-outline" onclick="addSlide('before')" style="font-size:0.6rem">+ Before/After</button>
+        <button class="btn btn-outline" onclick="addSlide('cta')" style="font-size:0.6rem;grid-column:span 2">+ Summary / CTA</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Slide strip -->
+  <div class="slide-strip-wrap">
+    <div class="strip-header">
+      <span id="stripCount">1 slide</span>
+      <span style="color:rgba(184,151,42,0.4);font-size:0.5rem">SCROLL →</span>
+    </div>
+    <div class="slide-strip" id="slideStrip"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-area">
+
+  <div class="canvas-topbar">
+    <div class="canvas-title">Slide Preview</div>
+    <div class="size-tabs">
+      <button class="size-tab active" onclick="setSize('square',this)">Square 1:1</button>
+      <button class="size-tab" onclick="setSize('portrait',this)">Portrait 4:5</button>
+    </div>
+  </div>
+
+  <div id="slideCanvas" style="width:520px;height:520px;position:relative;overflow:hidden;">
+    <div id="slideInner" style="width:100%;height:100%;position:relative;overflow:hidden;"></div>
+  </div>
+
+  <div class="slide-nav">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">‹</button>
+    <div class="slide-counter" id="slideCounter">1 / 1</div>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">›</button>
+  </div>
+
+  <div class="quality-row">
+    <button class="q-btn" onclick="setQuality(1,this)">1× Standard</button>
+    <button class="q-btn active" onclick="setQuality(2,this)">2× High Res</button>
+    <button class="q-btn" onclick="setQuality(3,this)">3× Print</button>
+  </div>
+
+  <div class="dl-bar">
+    <button class="dl-btn dl-secondary" onclick="downloadCurrent()" id="dlCurrent">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      This Slide
+    </button>
+    <button class="dl-btn dl-primary" onclick="downloadAll()" id="dlAll">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download All (ZIP)
+    </button>
+  </div>
+
+  <div class="footer-note">Paxton Mwenda · Digital Marketing & Incrementality Specialist · Nairobi</div>
+
+</main>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let gState = {
+  accent: 'gold',
+  bg: 'dark',
+  size: 'square',
+  exportQuality: 2,
+  currentSlide: 0
+};
+
+let slides = [
+  { type:'cover', headline:'Most landing pages fail at the first sentence.', body:'Here\'s the 5-part framework I use to fix that — from hook to CTA.', tag:'', hSize:38, stat:'', statLabel:'', before:'', after:'' }
+];
+
+const ACCENTS = {
+  gold:      { main:'#d4af37', light:'#e8d5a3', dark:'#b8972a' },
+  champagne: { main:'#c9a96e', light:'#f0d89a', dark:'#a0804a' },
+  white:     { main:'#ffffff', light:'#ffffff', dark:'#cccccc' },
+  emerald:   { main:'#0d9a50', light:'#a8f0c6', dark:'#0a6e38' },
+  navy:      { main:'#2980b9', light:'#aad4f5', dark:'#1a5a8a' }
+};
+
+const SIZES = {
+  square:  { w:520, h:520 },
+  portrait:{ w:520, h:650 }
+};
+
+/* ══════════════════════════════════════════
+   SETTERS
+══════════════════════════════════════════ */
+function setAccent(a, el) {
+  gState.accent = a;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  renderCurrent();
+}
+function setGlobalBg(v) { gState.bg = v; renderCurrent(); }
+function setSize(s, btn) {
+  gState.size = s;
+  document.querySelectorAll('.size-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const { w, h } = SIZES[s];
+  document.getElementById('slideCanvas').style.cssText = `width:${w}px;height:${h}px;position:relative;overflow:hidden;border:1px solid rgba(184,151,42,0.25);box-shadow:0 20px 60px rgba(0,0,0,0.6);border-radius:3px;transition:all 0.3s;`;
+  renderCurrent();
+}
+function setQuality(q, btn) {
+  gState.exportQuality = q;
+  document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ══════════════════════════════════════════
+   SLIDE MANAGEMENT
+══════════════════════════════════════════ */
+function addSlide(type) {
+  const defaults = {
+    cover:  { headline:'Your bold hook here.', body:'A one-line setup for what\'s coming.', tag:'' },
+    step:   { headline:'Step headline here.', body:'What this step means and why it matters.', tag:'Step 1' },
+    bad:    { headline:'This headline is about the brand, not the buyer.', body:'Why it doesn\'t work: it talks at the reader instead of speaking to their problem.', tag:'' },
+    good:   { headline:'You\'re losing sales before they ever read your price.', body:'The fix: lead with the reader\'s pain. Make them feel seen before you sell.', tag:'' },
+    stat:   { headline:'This is what good targeting actually looks like.', body:'Context and what it means for your campaign.', tag:'', stat:'3.2x', statLabel:'ROAS lift' },
+    before: { headline:'Before vs. After', body:'', tag:'', before:'Original weak copy that doesn\'t convert.', after:'Rewritten copy that speaks to buyer intent.' },
+    cta:    { headline:'Let\'s build copy that compounds.', body:'Landing pages, ad copy, and incrementality analysis — all under one roof.', tag:'' }
+  };
+  const d = defaults[type];
+  slides.push({ type, headline: d.headline, body: d.body, tag: d.tag || '', hSize:40, stat: d.stat||'', statLabel: d.statLabel||'', before: d.before||'', after: d.after||'' });
+  gState.currentSlide = slides.length - 1;
+  updateStrip();
+  loadSlideToEditor();
+  renderCurrent();
+}
+
+function deleteSlide() {
+  if (slides.length <= 1) { alert('You need at least one slide.'); return; }
+  slides.splice(gState.currentSlide, 1);
+  gState.currentSlide = Math.min(gState.currentSlide, slides.length - 1);
+  updateStrip();
+  loadSlideToEditor();
+  renderCurrent();
+}
+
+function moveSlide(dir) {
+  const i = gState.currentSlide;
+  const j = i + dir;
+  if (j < 0 || j >= slides.length) return;
+  [slides[i], slides[j]] = [slides[j], slides[i]];
+  gState.currentSlide = j;
+  updateStrip();
+  loadSlideToEditor();
+  renderCurrent();
+}
+
+function selectSlide(idx) {
+  saveCurrentSlide();
+  gState.currentSlide = idx;
+  updateStrip();
+  loadSlideToEditor();
+  renderCurrent();
+}
+
+function navigate(dir) {
+  saveCurrentSlide();
+  const n = gState.currentSlide + dir;
+  if (n < 0 || n >= slides.length) return;
+  gState.currentSlide = n;
+  updateStrip();
+  loadSlideToEditor();
+  renderCurrent();
+}
+
+function saveCurrentSlide() {
+  const s = slides[gState.currentSlide];
+  if (!s) return;
+  s.type      = document.getElementById('slideType').value;
+  s.headline  = document.getElementById('fHeadline').value;
+  s.body      = document.getElementById('fBody').value;
+  s.tag       = document.getElementById('fTag').value;
+  s.hSize     = parseInt(document.getElementById('fHSize').value);
+  s.stat      = document.getElementById('fStat').value;
+  s.statLabel = document.getElementById('fStatLabel').value;
+  s.before    = document.getElementById('fBefore').value;
+  s.after     = document.getElementById('fAfter').value;
+}
+
+function loadSlideToEditor() {
+  const s = slides[gState.currentSlide];
+  if (!s) return;
+  document.getElementById('editorLabel').textContent = `Slide ${gState.currentSlide + 1} of ${slides.length}`;
+  document.getElementById('slideType').value = s.type;
+  document.getElementById('fHeadline').value = s.headline;
+  document.getElementById('fBody').value     = s.body;
+  document.getElementById('fTag').value      = s.tag;
+  document.getElementById('fHSize').value    = s.hSize;
+  document.getElementById('hSizeVal').textContent = s.hSize + 'px';
+  document.getElementById('fStat').value      = s.stat || '3.2x';
+  document.getElementById('fStatLabel').value = s.statLabel || '';
+  document.getElementById('fBefore').value    = s.before || '';
+  document.getElementById('fAfter').value     = s.after || '';
+  onTypeChange(false);
+}
+
+function onTypeChange(doRender = true) {
+  const t = document.getElementById('slideType').value;
+  document.getElementById('statFields').style.display   = (t === 'stat')   ? 'block' : 'none';
+  document.getElementById('beforeFields').style.display = (t === 'before') ? 'block' : 'none';
+  if (doRender) renderCurrent();
+}
+
+/* ══════════════════════════════════════════
+   STRIP
+══════════════════════════════════════════ */
+function updateStrip() {
+  const strip = document.getElementById('slideStrip');
+  strip.innerHTML = '';
+  slides.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'strip-thumb' + (i === gState.currentSlide ? ' active' : '');
+    div.onclick = () => { saveCurrentSlide(); selectSlide(i); };
+    div.innerHTML = `<span class="thumb-type">${s.type}</span><span class="thumb-num">${i+1}</span>`;
+    div.style.background = getBgColor();
+    strip.appendChild(div);
+  });
+  document.getElementById('stripCount').textContent = `${slides.length} slide${slides.length !== 1 ? 's' : ''}`;
+  document.getElementById('slideCounter').textContent = `${gState.currentSlide + 1} / ${slides.length}`;
+  document.getElementById('prevBtn').disabled = gState.currentSlide === 0;
+  document.getElementById('nextBtn').disabled = gState.currentSlide === slides.length - 1;
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function hexToRgb(hex) {
+  if (!hex || hex[0] !== '#') return '255,255,255';
+  return `${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)}`;
+}
+
+function getBgColor() {
+  if (gState.bg === 'dark')  return '#111';
+  if (gState.bg === 'green') return '#0a2218';
+  if (gState.bg === 'light') return '#f5f0e8';
+  return '#111';
+}
+
+function getBgCSS() {
+  if (gState.bg === 'dark')  return 'background:linear-gradient(145deg,#111 0%,#1a1a1a 100%);';
+  if (gState.bg === 'green') return 'background:linear-gradient(145deg,#0a2218 0%,#1a4a2e 100%);';
+  if (gState.bg === 'light') return 'background:linear-gradient(145deg,#f5f0e8 0%,#ede5d0 100%);';
+  return 'background:linear-gradient(145deg,#111 0%,#1a1a1a 100%);';
+}
+
+function highlightLast(text, color) {
+  const words = text.trim().split(' ');
+  if (words.length <= 1) return `<span style="color:${color}">${text}</span>`;
+  const last = words.pop();
+  return `${words.join(' ')} <span style="color:${color}">${last}</span>`;
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function renderCurrent() {
+  saveCurrentSlide();
+  const s = slides[gState.currentSlide];
+  if (!s) return;
+  const { w, h } = SIZES[gState.size];
+  const scale = w / 520;
+  const accent = ACCENTS[gState.accent];
+  const isLight = gState.bg === 'light';
+  const textColor = isLight ? '#1a1a1a' : '#f5f0e8';
+  const subColor  = isLight ? 'rgba(26,26,26,0.6)' : 'rgba(245,240,232,0.58)';
+  const borderColor = `rgba(${hexToRgb(accent.main)},0.2)`;
+  const pad = Math.round(38 * scale);
+  const hSize = Math.round(s.hSize * scale);
+  const wmSize = Math.round(w * 0.17);
+  const showFooter  = document.getElementById('globalFooter').checked;
+  const showCounter = document.getElementById('showCounter').checked;
+  const slideNum    = gState.currentSlide + 1;
+  const slideTotal  = slides.length;
+
+  let html = buildSlide(s, accent, isLight, textColor, subColor, borderColor, pad, hSize, wmSize, showFooter, showCounter, slideNum, slideTotal, w, h, scale);
+
+  const inner = document.getElementById('slideInner');
+  inner.style.cssText = `width:100%;height:100%;position:relative;overflow:hidden;${getBgCSS()}`;
+  inner.innerHTML = html;
+
+  updateStrip();
+}
+
+function buildSlide(s, accent, isLight, textColor, subColor, borderColor, pad, hSize, wmSize, showFooter, showCounter, slideNum, slideTotal, w, h, scale) {
+  const footer = showFooter ? footerHTML(pad, w, textColor, subColor, borderColor, accent, wmSize, isLight) : '';
+  const watermark = `<div style="position:absolute;bottom:${pad+36}px;right:${pad}px;font-family:'Playfair Display',serif;font-weight:700;font-size:${wmSize}px;color:${textColor};opacity:0.055;letter-spacing:0.05em;line-height:1;pointer-events:none;">PM.</div>`;
+  const counter = showCounter ? `<div style="position:absolute;top:${Math.round(pad*0.6)}px;right:${pad}px;font-family:'Montserrat',sans-serif;font-size:${Math.max(9,Math.round(w*0.017))}px;font-weight:700;letter-spacing:0.16em;color:${accent.main};opacity:0.65;">${slideNum}<span style="opacity:0.45"> / ${slideTotal}</span></div>` : '';
+
+  if (s.type === 'cover')  return buildCover(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight);
+  if (s.type === 'step')   return buildStep(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight);
+  if (s.type === 'bad' || s.type === 'good') return buildTeardown(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight);
+  if (s.type === 'stat')   return buildStat(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight);
+  if (s.type === 'before') return buildBefore(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight);
+  if (s.type === 'cta')    return buildCTA(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight);
+  return '';
+}
+
+function topBar(accent) {
+  return `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:auto;">
+    <div style="width:32px;height:2px;background:${accent.main};"></div>
+    <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;">
+      <div style="width:19px;height:3px;background:${accent.main};border-radius:1px;"></div>
+      <div style="width:13px;height:3px;background:${accent.main};opacity:0.55;border-radius:1px;"></div>
+      <div style="width:7px;height:3px;background:${accent.main};opacity:0.28;border-radius:1px;"></div>
+    </div>
+  </div>`;
+}
+
+function footerHTML(pad, w, textColor, subColor, borderColor, accent, wmSize, isLight) {
+  return `<div style="margin-top:auto;padding-top:${Math.round(pad*0.45)}px;display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid ${borderColor};">
+    <div>
+      <div style="font-family:'Montserrat',sans-serif;font-weight:800;font-size:${Math.max(8,Math.round(w*0.018))}px;letter-spacing:0.22em;text-transform:uppercase;color:${accent.main};">PAXTON MWENDA</div>
+      <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(7,Math.round(w*0.013))}px;letter-spacing:0.14em;text-transform:uppercase;color:${subColor};margin-top:2px;opacity:0.8;">Digital Marketing & Incrementality · Nairobi</div>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:${Math.round(w*0.052)}px;color:${textColor};opacity:0.12;letter-spacing:0.06em;">PM.</div>
+  </div>`;
+}
+
+/* COVER */
+function buildCover(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight) {
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;">
+    ${counter}
+    ${topBar(accent)}
+    ${s.tag ? `<div style="display:inline-block;padding:3px 10px;background:rgba(${hexToRgb(accent.main)},0.12);border:1px solid rgba(${hexToRgb(accent.main)},0.3);border-radius:3px;font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.017))}px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:${accent.main};margin-bottom:${Math.round(pad*0.35)}px;align-self:flex-start;">${s.tag}</div>` : ''}
+    <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${hSize}px;line-height:1.1;letter-spacing:-0.01em;color:${textColor};flex:1;display:flex;align-items:center;">
+      <div>${highlightLast(s.headline, accent.main)}</div>
+    </div>
+    ${s.body ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.3))}px;line-height:1.68;color:${subColor};margin-top:${Math.round(pad*0.4)}px;">${s.body}</div>` : ''}
+    ${watermark}
+    ${footer}
+  </div>`;
+}
+
+/* STEP */
+function buildStep(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight) {
+  const stepNum = s.tag || '01';
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;">
+    ${counter}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${Math.round(pad*0.6)}px;">
+      <div style="width:32px;height:2px;background:${accent.main};"></div>
+      <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${Math.round(w*0.09)}px;color:${accent.main};opacity:0.12;letter-spacing:-0.02em;">${stepNum}</div>
+    </div>
+    <div style="display:inline-block;padding:4px 12px;background:${accent.main};border-radius:2px;font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.016))}px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:${isLight?'#1a1a1a':'#111'};align-self:flex-start;margin-bottom:${Math.round(pad*0.45)}px;">${s.tag ? s.tag : 'Step'}</div>
+    <div style="position:absolute;left:0;top:${Math.round(h*0.28)}px;width:4px;height:${Math.round(h*0.4)}px;background:linear-gradient(180deg,${accent.main},${accent.dark},transparent);border-radius:0 2px 2px 0;"></div>
+    <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${hSize}px;line-height:1.1;color:${textColor};flex:1;display:flex;align-items:center;">
+      <div>${s.headline}</div>
+    </div>
+    ${s.body ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.3))}px;line-height:1.68;color:${subColor};margin-top:${Math.round(pad*0.4)}px;">${s.body}</div>` : ''}
+    ${watermark}
+    ${footer}
+  </div>`;
+}
+
+/* TEARDOWN */
+function buildTeardown(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight) {
+  const isBad = s.type === 'bad';
+  const sc = isBad ? '#e74c3c' : '#27ae60';
+  const scDark = isBad ? '#c0392b' : '#1a7a3c';
+  const scBg = isBad ? 'rgba(192,57,43,0.09)' : 'rgba(26,122,60,0.09)';
+  const scBorder = isBad ? 'rgba(192,57,43,0.28)' : 'rgba(26,122,60,0.28)';
+  const label = isBad ? '✕  Bad Ad' : '✓  Good Ad';
+  const sub   = isBad ? 'What went wrong' : 'The fix';
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;">
+    ${counter}
+    <div style="position:absolute;top:0;left:0;width:${Math.round(w*0.16)}px;height:4px;background:${sc};"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:${Math.round(pad*0.55)}px;">
+      <div style="display:flex;align-items:center;gap:8px;padding:5px 12px;background:${scBg};border:1px solid ${scBorder};border-radius:3px;">
+        <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.018))}px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:${sc};">${label}</div>
+      </div>
+      <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(7,Math.round(w*0.013))}px;font-weight:600;letter-spacing:0.13em;text-transform:uppercase;color:${sc};opacity:0.6;padding-top:6px;">${sub}</div>
+    </div>
+    <div style="width:100%;height:1px;background:linear-gradient(90deg,${sc},transparent);margin-bottom:${Math.round(pad*0.45)}px;opacity:0.3;"></div>
+    <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${hSize}px;line-height:1.1;letter-spacing:-0.01em;color:${textColor};flex:1;display:flex;align-items:center;">
+      <div>${s.headline}</div>
+    </div>
+    ${s.body ? `<div style="margin-top:${Math.round(pad*0.4)}px;padding:${Math.round(pad*0.35)}px ${Math.round(pad*0.4)}px;background:${scBg};border-left:3px solid ${sc};border-radius:0 3px 3px 0;">
+      <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.28))}px;line-height:1.65;color:${subColor};">${s.body}</div>
+    </div>` : ''}
+    ${watermark}
+    <div style="margin-top:auto;padding-top:${Math.round(pad*0.45)}px;display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid ${scBorder};">
+      <div>
+        <div style="font-family:'Montserrat',sans-serif;font-weight:800;font-size:${Math.max(8,Math.round(w*0.018))}px;letter-spacing:0.22em;text-transform:uppercase;color:${accent.main};">PAXTON MWENDA</div>
+        <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(7,Math.round(w*0.013))}px;letter-spacing:0.14em;text-transform:uppercase;color:${subColor};margin-top:2px;opacity:0.8;">Digital Marketing & Incrementality · Nairobi</div>
+      </div>
+      <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:${Math.round(w*0.052)}px;color:${textColor};opacity:0.12;letter-spacing:0.06em;">PM.</div>
+    </div>
+  </div>`;
+}
+
+/* STAT */
+function buildStat(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight) {
+  const bigNum = Math.round(w * 0.19);
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;">
+    ${counter}
+    ${topBar(accent)}
+    ${s.tag ? `<div style="display:inline-block;margin-bottom:${Math.round(pad*0.28)}px;padding:3px 10px;background:rgba(${hexToRgb(accent.main)},0.1);border:1px solid rgba(${hexToRgb(accent.main)},0.26);border-radius:3px;font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.016))}px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:${accent.main};align-self:flex-start;">${s.tag}</div>` : ''}
+    <div style="display:flex;align-items:flex-end;gap:10px;margin:${Math.round(pad*0.25)}px 0;">
+      <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${bigNum}px;line-height:1;color:${accent.main};letter-spacing:-0.02em;">${s.stat || '0'}</div>
+      ${s.statLabel ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(9,Math.round(bigNum*0.21))}px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:${subColor};padding-bottom:${Math.round(bigNum*0.06)}px;line-height:1.3;">${s.statLabel}</div>` : ''}
+    </div>
+    <div style="width:${Math.round(w*0.1)}px;height:2px;background:${accent.main};margin-bottom:${Math.round(pad*0.4)}px;"></div>
+    <div style="font-family:'Playfair Display',serif;font-weight:700;font-size:${Math.round(hSize*0.9)}px;line-height:1.14;color:${textColor};flex:1;display:flex;align-items:center;">
+      <div>${s.headline}</div>
+    </div>
+    ${s.body ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.28))}px;line-height:1.68;color:${subColor};margin-top:${Math.round(pad*0.38)}px;">${s.body}</div>` : ''}
+    ${watermark}
+    ${footer}
+  </div>`;
+}
+
+/* BEFORE / AFTER */
+function buildBefore(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, scale, isLight) {
+  const badC  = '#e74c3c';
+  const goodC = '#27ae60';
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;">
+    ${counter}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${Math.round(pad*0.5)}px;">
+      <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${Math.round(hSize*1.05)}px;line-height:1.1;letter-spacing:-0.01em;color:${textColor};">${s.headline}</div>
+    </div>
+    <div style="display:flex;gap:${Math.round(pad*0.5)}px;flex:1;">
+      <!-- Before -->
+      <div style="flex:1;display:flex;flex-direction:column;border:1px solid rgba(192,57,43,0.28);border-radius:4px;padding:${Math.round(pad*0.45)}px;background:rgba(192,57,43,0.06);position:relative;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:${Math.round(pad*0.3)}px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:${badC};"></div>
+          <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.016))}px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${badC};">Before</div>
+        </div>
+        <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.3))}px;line-height:1.65;color:${subColor};">${s.before || 'The before state.'}</div>
+      </div>
+      <!-- After -->
+      <div style="flex:1;display:flex;flex-direction:column;border:1px solid rgba(26,122,60,0.28);border-radius:4px;padding:${Math.round(pad*0.45)}px;background:rgba(26,122,60,0.06);position:relative;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:${Math.round(pad*0.3)}px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:${goodC};"></div>
+          <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.016))}px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${goodC};">After</div>
+        </div>
+        <div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.3))}px;line-height:1.65;color:${subColor};">${s.after || 'The after state.'}</div>
+      </div>
+    </div>
+    ${s.body ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(10,Math.round(hSize*0.26))}px;line-height:1.65;color:${subColor};margin-top:${Math.round(pad*0.35)}px;font-style:italic;opacity:0.8;">${s.body}</div>` : ''}
+    ${watermark}
+    ${footer}
+  </div>`;
+}
+
+/* CTA */
+function buildCTA(s, accent, textColor, subColor, borderColor, pad, hSize, wmSize, footer, watermark, counter, w, h, isLight) {
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;padding:${pad}px;position:relative;overflow:hidden;">
+    ${counter}
+    <div style="position:absolute;top:0;right:0;width:${Math.round(w*0.3)}px;height:${Math.round(h*0.3)}px;border-bottom:1px solid rgba(${hexToRgb(accent.main)},0.1);border-left:1px solid rgba(${hexToRgb(accent.main)},0.1);border-radius:0 0 0 ${Math.round(w*0.26)}px;"></div>
+    ${topBar(accent)}
+    ${s.tag ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(8,Math.round(w*0.016))}px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${accent.main};margin-bottom:${Math.round(pad*0.28)}px;">${s.tag}</div>` : ''}
+    <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:${hSize}px;line-height:1.1;letter-spacing:-0.01em;color:${textColor};flex:1;display:flex;align-items:center;">
+      <div>${highlightLast(s.headline, accent.main)}</div>
+    </div>
+    ${s.body ? `<div style="font-family:'Montserrat',sans-serif;font-size:${Math.max(11,Math.round(hSize*0.3))}px;line-height:1.68;color:${subColor};margin-top:${Math.round(pad*0.4)}px;">${s.body}</div>` : ''}
+    <div style="margin-top:${Math.round(pad*0.6)}px;display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border:1px solid ${accent.main};border-radius:2px;align-self:flex-start;">
+      <span style="font-family:'Montserrat',sans-serif;font-size:${Math.max(9,Math.round(w*0.016))}px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:${accent.main};">Work With Me</span>
+      <span style="color:${accent.main};">→</span>
+    </div>
+    ${watermark}
+    ${footer}
+  </div>`;
+}
+
+/* ══════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════ */
+async function loadHtml2Canvas() {
+  if (window.html2canvas) return;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+async function captureSlide(idx) {
+  const saved = gState.currentSlide;
+  gState.currentSlide = idx;
+  renderCurrent();
+  await new Promise(r => setTimeout(r, 120));
+  await document.fonts.ready;
+
+  const canvas = document.getElementById('slideCanvas');
+  const { w } = SIZES[gState.size];
+  const previewScale = w / w;
+  const exportScale = gState.exportQuality;
+
+  const c = await html2canvas(canvas, {
+    scale: exportScale,
+    useCORS: true,
+    allowTaint: true,
+    backgroundColor: null,
+    logging: false,
+    width: canvas.offsetWidth,
+    height: canvas.offsetHeight
+  });
+
+  gState.currentSlide = saved;
+  renderCurrent();
+  return c;
+}
+
+async function downloadCurrent() {
+  const btn = document.getElementById('dlCurrent');
+  btn.textContent = 'Rendering...';
+  try {
+    await loadHtml2Canvas();
+    const c = await captureSlide(gState.currentSlide);
+    const link = document.createElement('a');
+    const s = slides[gState.currentSlide];
+    const name = s.headline.slice(0,22).replace(/[^a-z0-9]/gi,'_');
+    link.download = `PM_Slide${gState.currentSlide+1}_${s.type}_${name}.png`;
+    link.href = c.toDataURL('image/png');
+    link.click();
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> This Slide`;
+  } catch(e) {
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> This Slide`;
+    alert('Error: ' + e.message);
+  }
+}
+
+async function downloadAll() {
+  const btn = document.getElementById('dlAll');
+  btn.textContent = `Rendering 1 / ${slides.length}...`;
+  try {
+    await loadHtml2Canvas();
+    const zip = new JSZip();
+    const folder = zip.folder('PaxtonMwenda_Carousel');
+
+    for (let i = 0; i < slides.length; i++) {
+      btn.textContent = `Rendering ${i+1} / ${slides.length}...`;
+      const c = await captureSlide(i);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      const s = slides[i];
+      const name = s.headline.slice(0,20).replace(/[^a-z0-9]/gi,'_');
+      folder.file(`slide_${String(i+1).padStart(2,'0')}_${s.type}_${name}.png`, blob);
+    }
+
+    const content = await zip.generateAsync({ type: 'blob' });
+    const link = document.createElement('a');
+    link.download = `PaxtonMwenda_Carousel_${slides.length}slides.zip`;
+    link.href = URL.createObjectURL(content);
+    link.click();
+
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download All (ZIP)`;
+  } catch(e) {
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download All (ZIP)`;
+    alert('ZIP error: ' + e.message);
+  }
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+loadSlideToEditor();
+updateStrip();
+renderCurrent();
+</script>
+</body>
+</html>
